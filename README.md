@@ -17,3 +17,7 @@ Use [SETUP.md](SETUP.md). The three Bots operate a supplied, reviewed configurat
 | [Execution Trader](agents/execution-trader.md) | Guarded Freqtrade operation |
 
 [Execution runbook](paper/README.md), [safety contract](paper/OPERATING.md), [retired profiles](unused-bots/README.md), [inactive upstream references](legacy/README.md). CI checks the actual pinned engine, strategy adapters, data integrity and research statistics. Successful tests are not proof of trading profitability.
+
+## Separate Pump.fun research
+
+[Seven-stage Pump.fun screening experiment](bot-pumpfun/README.md): isolated offline evidence replay and read-only launch recording. Not admitted to the deployed Kraken desk; no live orders or additional expense.
