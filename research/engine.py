@@ -11,7 +11,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 from paper import run_paper as guard
-from .evaluation import summarize, paired, finite
+from .evaluation import summarize, paired, finite, stats
 
 PERIODS={"development":("20210101","20240101"),"validation":("20240101","20250101"),"historical":("20250101","20261001")}
 FEES=(.004,.008,.01,.016)
@@ -36,7 +36,7 @@ def verify_data(directory,pair,timeframe,lo,hi):
     for r in rows:
         if len(r)!=6 or not all(np.isfinite(r)) or not (0<r[3]<=min(r[1],r[4])<=max(r[1],r[4])<=r[2] and r[5]>=0):
             raise ValueError("Invalid candle: "+str(p))
-    return {"file":p.name,"sha256":digest(p),"manifest_sha256":digest(p.with_suffix(".manifest.json")),"source_sha256":m["source_sha256"]}
+    return {"file":p.name,"sha256":digest(p),"manifest_sha256":digest(p.with_suffix(".manifest.json")),"source_sha256":m["source_sha256"],"source_authenticity":m.get("source_authenticity","unknown")}
 
 def wallet_returns(archive,strategy,start,end,timeframe):
     """Use main-candle opening wallet captures plus final liquidated balance.
@@ -76,9 +76,10 @@ def passive(directory,pair,start,end,fee):
     equity.iloc[-1]=.75+(equity.iloc[-1]-.75)*(1-fee)
     return equity.pct_change(fill_method=None).iloc[1:]
 
-def run(strategy,period,fee,data,output):
+def run(strategy,period,fee,data,output,audit=False):
     if version("freqtrade")!=guard.ENGINE: raise RuntimeError("Pinned Freqtrade required")
     if fee not in FEES: raise ValueError("Unregistered fee")
+    if audit and period!="development": raise ValueError("Bias diagnostics use development only")
     cfg=guard.candidate_config(strategy)
     start,end=map(day,PERIODS[period])
     tf=cfg["timeframe"]
@@ -90,7 +91,7 @@ def run(strategy,period,fee,data,output):
     if source.with_suffix(".json").exists(): raise ValueError("Unexpected parameter override")
     commit=subprocess.check_output(["git","-C",str(guard.ROOT.parent),"rev-parse","HEAD"],text=True).strip()
     if subprocess.check_output(["git","-C",str(guard.ROOT.parent),"status","--porcelain"],text=True).strip(): raise ValueError("Commit research code before running")
-    manifest={"commit":commit,"strategy":strategy,"strategy_sha256":digest(source),"config":cfg,"period":period,"start":start,"end_exclusive":end,"fee":fee,"data":inputs,"engine":guard.ENGINE}
+    manifest={"commit":commit,"strategy":strategy,"strategy_sha256":digest(source),"config":cfg,"period":period,"start":start,"end_exclusive":end,"fee":fee,"data":inputs,"engine":guard.ENGINE,"audit_requested":audit}
     runid=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()[:20]
     runroot=output/runid; runroot.mkdir(parents=True,exist_ok=False)
     save(runroot/"manifest.json",manifest)
@@ -116,9 +117,38 @@ def run(strategy,period,fee,data,output):
         for pair in cfg["exchange"]["pair_whitelist"]:
             b=passive(data,pair,start,end,fee)
             baselines[pair]={"metrics":summarize(b),"comparison":paired(r,b),"feasibility":"historical minimums not established"}
-        report={"status":"EVALUATED_NOT_ADMITTED","strategy":strategy,"period":period,"fee":fee,"metrics":summarize(r),"trade_count":native["total_trades"],"final_balance":native["final_balance"],"net_pnl":native["profit_total_abs"],"cash_return":0,"benchmarks":baselines,"archive_sha256":digest(archives[0]),"bias_audit":"not performed","historical_limits":"unknown"}
+        audit_results={"lookahead":"NOT_RUN","recursive":"NOT_RUN"}
+        if audit:
+            audit_results=run_bias_audit(execute,runroot,strategy,fee)
+        profits=np.array([t["profit_abs"] for t in native["trades"]],dtype=float)
+        expectancy_ci=None
+        if len(profits)>=30 and np.isfinite(profits).all():
+            inds=stats.stationary_bootstrap_indices(len(profits),1000,5,seed=0)
+            expectancy_ci=np.quantile(profits[inds].mean(axis=1),[.025,.975]).tolist()
+        report={"status":"EVALUATED_NOT_ADMITTED","strategy":strategy,"period":period,"fee":fee,"metrics":summarize(r),"trade_count":native["total_trades"],"final_balance":native["final_balance"],"net_pnl":native["profit_total_abs"],"profit_factor":native["profit_factor"] if (profits<0).any() else None,"expectancy_eur":native["expectancy"] if len(profits) else None,"expectancy_ci_eur":expectancy_ci,"total_trade_volume_eur":native["total_volume"],"cash_return":0,"benchmarks":baselines,"archive_sha256":digest(archives[0]),"bias_audit":audit_results,"historical_limits":"unknown"}
         save(runroot/"report.json",report)
     except BaseException as e:
         save(runroot/"failure.json",{"status":"FAILED","error":str(e)})
         raise
     return runroot,report
+
+def run_bias_audit(execute,root,strategy,fee):
+    result={"lookahead":"INCONCLUSIVE","recursive":"INCONCLUSIVE"}
+    csv=root/"lookahead.csv"
+    try:
+        execute("lookahead-analysis",["--minimum-trade-amount","20","--targeted-trade-amount","30","--lookahead-analysis-exportfilename",str(csv),"--fee",str(fee)])
+        if csv.is_file():
+            rows=pd.read_csv(csv)
+            rows=rows.loc[rows["strategy"]==strategy]
+            if len(rows)==1 and int(rows.iloc[0]["total_signals"])>20:
+                flag=str(rows.iloc[0]["has_bias"]).lower()
+                if flag in {"true","false"}:
+                    result["lookahead"]="BIAS_DETECTED" if flag=="true" else "NO_BIAS_DETECTED_IN_TEST"
+    except (subprocess.SubprocessError,ValueError,KeyError,OSError) as exc:
+        result["lookahead_error"]=str(exc)
+    try:
+        execute("recursive-analysis",["--startup-candle",*map(str,sorted(set([WARMUP[strategy],100,200,400])))])
+        result["recursive"]="OUTPUT_REQUIRES_REVIEW"
+    except (subprocess.SubprocessError,ValueError,OSError) as exc:
+        result["recursive_error"]=str(exc)
+    return result

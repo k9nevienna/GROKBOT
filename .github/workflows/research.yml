@@ -1,9 +1,18 @@
 name: K9 historical development benchmark
 on:
   workflow_dispatch:
+    inputs:
+      audit:
+        description: Run native bias diagnostics
+        type: boolean
+        default: true
+      sensitivity:
+        description: Run all predeclared fee scenarios
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths: ['research/kraken_archive.py', '.github/workflows/research.yml']
+    paths: ['.github/workflows/research.yml']
 permissions:
   contents: read
 concurrency:
@@ -13,7 +22,7 @@ jobs:
   historical:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,12 +31,24 @@ jobs:
       - run: python -m pip install -r paper/requirements.txt
       - run: python -m pip check
       - name: Fetch verified official archive members
-        run: python -m research.kraken_archive "$RUNNER_TEMP/k9-data"
+        run: |
+          set -o pipefail
+          python -m research.kraken_archive "$RUNNER_TEMP/k9-data" 2>&1 | tee "$RUNNER_TEMP/kraken-acquisition.log"
       - name: Run frozen development benchmark
+        env:
+          AUDIT: ${{ inputs.audit }}
+          SENSITIVITY: ${{ inputs.sensitivity }}
         run: |
           failed=0
-          for candidate in hlhb K9Momentum K9SmaCross K9Donchian; do
-            python -m research "$candidate" development --data "$RUNNER_TEMP/k9-data" --output "$RUNNER_TEMP/k9-results" || failed=1
+          fees="0.008"
+          if [ "$SENSITIVITY" = true ]; then fees="0.004 0.008 0.01 0.016"; fi
+          for fee in $fees; do
+            for candidate in hlhb K9Momentum K9SmaCross K9Donchian; do
+              extra=()
+              if [ "$AUDIT" = true ] && [ "$fee" = 0.008 ]; then extra+=(--audit); fi
+              python -m research "$candidate" development --fee "$fee" --data "$RUNNER_TEMP/k9-data" --output "$RUNNER_TEMP/k9-results" "${extra[@]}" || failed=1
+            done
+            python -m research compare development --fee "$fee" --output "$RUNNER_TEMP/k9-results" > "$RUNNER_TEMP/compare-$fee.json" || failed=1
           done
           exit "$failed"
       - name: Show reports and failures
@@ -43,11 +64,16 @@ jobs:
         with:
           name: k9-development-evidence
           path: |
+            ${{ runner.temp }}/kraken-acquisition.log
+            ${{ runner.temp }}/compare-*.json
             ${{ runner.temp }}/k9-data/archive_provenance.json
             ${{ runner.temp }}/k9-results/*/manifest.json
             ${{ runner.temp }}/k9-results/*/report.json
             ${{ runner.temp }}/k9-results/*/failure.json
             ${{ runner.temp }}/k9-results/*/dependencies.txt
             ${{ runner.temp }}/k9-results/*/backtesting.log
+            ${{ runner.temp }}/k9-results/*/lookahead-analysis.log
+            ${{ runner.temp }}/k9-results/*/recursive-analysis.log
+            ${{ runner.temp }}/k9-results/*/lookahead.csv
           retention-days: 7
           if-no-files-found: warn

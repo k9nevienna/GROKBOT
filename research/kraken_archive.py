@@ -4,6 +4,7 @@ Bounded traffic; no credentials; ZIP CRC + CSV SHA-256, not a full-archive hash.
 import argparse
 import bisect
 import io
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -60,11 +61,10 @@ class RemoteArchive(io.RawIOBase):
             chunks.append(data); self.pos+=n; self.fetched+=n; size-=n
         return b"".join(chunks)
 
-def acquire(dest,start,end):
-    dest=dest.resolve()
+def extract_members(archive,dest,start,end,provenance):
     if dest.exists(): raise FileExistsError("Use a new data directory")
-    with RemoteArchive(URLS) as remote, zipfile.ZipFile(remote) as archive, tempfile.TemporaryDirectory() as td:
-        records=[]
+    records=[]
+    with tempfile.TemporaryDirectory() as td:
         for pair,prefix in (("BTC/EUR",r"(?:XBT|BTC)"),("ETH/EUR","ETH")):
             for minutes in (60,240,1440):
                 regex=re.compile(prefix+"EUR_"+str(minutes)+r"\.csv",re.I)
@@ -73,15 +73,35 @@ def acquire(dest,start,end):
                 info=matches[0]
                 if info.file_size>64*1024*1024: raise RuntimeError("CSV extraction limit exceeded")
                 src=Path(td)/PurePosixPath(info.filename).name
-                src.write_bytes(archive.read(info))  # zipfile verifies member CRC.
+                src.write_bytes(archive.read(info))
                 record=convert(src,dest,pair,minutes,start,end)
-                record.update(archive_member=info.filename,zip_crc32=f"{info.CRC:08x}",source_authenticity="official HTTPS archive member; CRC checked; full archive SHA-256 not verified")
+                record.update(archive_member=info.filename,zip_crc32=f"{info.CRC:08x}",source_authenticity=("official full archive SHA-256 verified" if provenance["full_hash_verified"] else "official HTTPS member; CRC checked; full archive SHA-256 not verified"))
                 p=dest/record["output_file"]
                 p.with_suffix(".manifest.json").write_text(json.dumps(record,indent=2))
                 records.append(record)
                 print(json.dumps(record),flush=True)
-        (dest/"archive_provenance.json").write_text(json.dumps({"source":SOURCE,"parts":remote.parts,"bytes_transferred":remote.fetched,"published_full_sha256":PUBLISHED_FULL_SHA256,"full_hash_verified":False,"members":records},indent=2))
+    return records
+
+def acquire(dest,start,end,local_archive=None):
+    dest=dest.resolve()
+    if dest.exists(): raise FileExistsError("Use a new data directory")
+    provenance={"source":SOURCE,"published_full_sha256":PUBLISHED_FULL_SHA256,"full_hash_verified":False}
+    if local_archive is not None:
+        with local_archive.open("rb") as f:
+            actual=hashlib.file_digest(f,"sha256").hexdigest()
+        if actual!=PUBLISHED_FULL_SHA256: raise ValueError("Full archive SHA-256 mismatch; wrong snapshot or damaged download")
+        provenance.update(full_hash_verified=True,archive_sha256=actual)
+        with zipfile.ZipFile(local_archive) as archive:
+            records=extract_members(archive,dest,start,end,provenance)
+    else:
+        with RemoteArchive(URLS) as remote, zipfile.ZipFile(remote) as archive:
+            records=extract_members(archive,dest,start,end,provenance)
+            provenance.update(parts=remote.parts,bytes_transferred=remote.fetched)
+    provenance["members"]=records
+    (dest/"archive_provenance.json").write_text(json.dumps(provenance,indent=2))
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("dest",type=Path);p.add_argument("--start",type=day,default=day("20190101"));p.add_argument("--end",type=day,default=day("20261001"))
-    a=p.parse_args();acquire(a.dest,a.start,a.end)
+    p.add_argument("dest",type=Path);p.add_argument("--archive",type=Path,help="Local full ZIP, checked against Kraken's published SHA-256")
+    p.add_argument("--start",type=day,default=day("20190101"));p.add_argument("--end",type=day,default=day("20261001"))
+    a=p.parse_args();acquire(a.dest,a.start,a.end,a.archive)

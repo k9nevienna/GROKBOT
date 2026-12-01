@@ -59,3 +59,16 @@ class ResearchTest(unittest.TestCase):
             instance=getattr(m,name)({})
             frame=instance.populate_indicators(pd.DataFrame({"close":close}),{"pair":"BTC/EUR"})
             np.testing.assert_allclose(frame["target"],expected,equal_nan=True)
+
+    def test_paired_resampling_constant_benchmark(self):
+        r=pd.Series(np.sin(np.arange(100))*.01,index=pd.date_range("2020-01-01",periods=100,tz="UTC"))
+        self.assertIsNone(paired(r,r*0))
+        result=paired(r,r,n_boot=100)
+        self.assertAlmostEqual(result["observed_diff"],0)
+        self.assertNotIn("p_value",result)
+    def test_local_archive_rejects_wrong_checksum(self):
+        from research.kraken_archive import acquire
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td); archive=p/"bad.zip";archive.write_bytes(b"bad")
+            with self.assertRaises(ValueError): acquire(p/"data",0,86400,archive)
+            self.assertFalse((p/"data").exists())

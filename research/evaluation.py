@@ -41,9 +41,15 @@ def paired(strategy,benchmark,n_boot=1000):
     if not a.index.equals(b.index): raise ValueError("Benchmark calendar mismatch")
     if len(a)<40 or a.std()==0 or b.std()==0: return None
     # Upstream tail frequency is descriptive, not a calibrated null-test p-value.
-    result=stats.paired_bootstrap_test(a,b,n_boot=n_boot,mean_block=20,seed=0)
-    result["resampled_nonpositive_fraction"]=result.pop("p_value")
-    return finite(result)
+    ia=stats.stationary_bootstrap_indices(len(a),n_boot,20,seed=0)
+    av,bv=a.to_numpy(),b.to_numpy()
+    diffs=np.array([metrics.sharpe(av[i])-metrics.sharpe(bv[i]) for i in ia])
+    good=diffs[np.isfinite(diffs)]
+    if len(good)<.9*n_boot: return None
+    return finite({"observed_diff":metrics.sharpe(av)-metrics.sharpe(bv),
+                   "ci_low":np.quantile(good,.025),"ci_high":np.quantile(good,.975),
+                   "resampled_nonpositive_fraction":np.mean(good<=0),
+                   "valid_resamples":len(good),"requested_resamples":n_boot,"n_days":len(a)})
 
 def deflated(returns,trial_sharpes):
     r=validate_returns(returns)
