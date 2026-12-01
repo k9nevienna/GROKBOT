@@ -120,6 +120,7 @@ def main():
                             str(cfgpath),str(source),str(runtime),mode],
                            cwd=runtime,env=env,check=True)
         return
+    require(candidate!="K9BL888MSqueeze", "BL888M candidate is research-only until complete independent gate and risk evidence")
     name=review_for(runtime,hashes)
     import fcntl
     lock_path=runtime/"paper.lock"

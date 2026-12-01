@@ -12,6 +12,9 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from analytics import cohort_details
+
 STRATEGY = "K9BL888MSqueeze"
 UTC = timezone.utc
 
@@ -98,18 +101,37 @@ def anomaly(rows):
             "close_breakout": last[4] > max(r[2] for r in prior[-20:]),
             "momentum_20": last[4]/prior[-20][4]-1, "last_candle_ms": last[0]}
 
+def live_rows(pair, end):
+    import ccxt
+    exchange=ccxt.kraken({"enableRateLimit":True, "timeout":15000})
+    rows=exchange.fetch_ohlcv(pair, "4h", limit=150)
+    closed=[r for r in rows if r[0]<end*1000]
+    require(len(closed)>=101 and closed[-1][0]==(end-14400)*1000, "Missing current closed candles")
+    require(all(b[0]-a[0]==14400000 for a,b in zip(closed,closed[1:])), "Live candle gap")
+    require(all(len(r)==6 and all(math.isfinite(x) for x in r) and 0<r[3]<=min(r[1],r[4])<=max(r[1],r[4])<=r[2] and r[5]>=0 for r in closed), "Invalid live candles")
+    source={"exchange":"kraken","endpoint":"https://api.kraken.com/0/public/OHLC",
+            "retrieved_utc":datetime.now(UTC).isoformat(),
+            "sha256":hashlib.sha256(json.dumps(closed,allow_nan=False).encode()).hexdigest()}
+    return closed,source
+
 def scout(c, data, out):
     from research.engine import verify_data
     now = datetime.now(UTC)
     end = int(now.timestamp()) // 14400 * 14400
     result = []
     for pair in c["markets"]:
-        path = data / (pair.replace("/", "_") + "-4h.json")
-        manifest = json.loads(path.with_suffix(".manifest.json").read_text())
-        hi = min(end, manifest["end_exclusive"])
-        source = verify_data(data, pair, "4h", hi-101*14400, hi)
-        require(source["source_authenticity"] != "unknown", "Unverified source identity")
-        rows = [r for r in json.loads(path.read_text()) if r[0] < hi*1000]
+        if data is None:
+            rows,source=live_rows(pair,end)
+            hi=end
+            freeze(out/("candles-"+pair.replace("/","_")+"-"+str(end)+"-"+source["sha256"][:12]+".json"),
+                   {"pair":pair,"end_exclusive":end,"rows":rows})
+        else:
+            path = data / (pair.replace("/", "_") + "-4h.json")
+            manifest = json.loads(path.with_suffix(".manifest.json").read_text())
+            hi = min(end, manifest["end_exclusive"])
+            source = verify_data(data, pair, "4h", hi-101*14400, hi)
+            require(source["source_authenticity"].startswith("official "), "Unverified source identity")
+            rows = [r for r in json.loads(path.read_text()) if r[0] < hi*1000]
         record = anomaly(rows)
         record.update(pair=pair, source=source, fresh=(hi == end))
         record["range_alert"] = record["range_multiple"] is not None and record["range_multiple"] > c["trigger_range_multiple"]
@@ -126,6 +148,10 @@ def backtest(c, data, out):
     target = out/"backtests"
     target.mkdir(exist_ok=True)
     # No parameter search. Each OOS interval occurs once; training runs are descriptive.
+    for pair in c["markets"]:
+        for tf in ("4h","1h"):
+            m=json.loads((data/(pair.replace("/","_")+"-"+tf+".manifest.json")).read_text())
+            require(m.get("source_authenticity","").startswith("official "), "Verify archive provenance before backtesting")
     for a,b,d in fs:
         for phase, lo, hi in (("train", a,b), ("oos", b,d)):
             for fee in (.008,.016):
@@ -149,6 +175,7 @@ def summarize_oos(reports):
 def brief(c,out):
     expected = plan(c,out)
     groups = {fee: {} for fee in (.008,.016)}
+    details = {fee: {} for fee in groups}
     for path in sorted((out/"backtests").glob("*/report.json")):
         r = json.loads(path.read_text())
         m = json.loads((path.parent/"manifest.json").read_text())
@@ -160,17 +187,26 @@ def brief(c,out):
         archives = list((path.parent/"results").glob("*.zip"))
         require(len(archives)==1 and hashlib.sha256(archives[0].read_bytes()).hexdigest()==r["archive_sha256"], "Missing or changed native evidence")
         groups[r["fee"]][key] = r
+        details[r["fee"]][key] = (path.parent,r,m)
     labels = {"bl888m-oos-"+b+"-"+d for a,b,d in expected}
     stats = {str(f): summarize_oos(list(g.values())) if g else None for f,g in groups.items()}
     complete = all(set(g)==labels for g in groups.values())
+    analytics = {str(f):cohort_details([g[k] for k in sorted(g)]) if g else None for f,g in details.items()}
     gates = {str(i): "INCOMPLETE" for i in range(1,8)}
     if complete:
         gates["3"] = "PASS_FIXED_RULE_OOS" if stats["0.008"]["compounded_normalized_return"] > 0 else "FAIL"
         gates["7"] = "PASS_COUNT" if stats["0.008"]["trade_count"] >= c["min_oos_trades"] else "FAIL"
         if stats["0.016"]["compounded_normalized_return"] <= 0:
             gates["2"] = "FAIL_DOUBLE_FEE"
+    if complete:
+        base=analytics["0.008"]
+        if stats["0.008"]["compounded_normalized_return"] <= max(0,*base["idealized_passive_normalized_returns"].values()):
+            gates["6"]="FAIL_IDEALIZED_BASELINE"
+        dd=base["daily_drawdown"]
+        if dd and dd["bootstrap_p95_daily_drawdown"]>c["max_drawdown_fraction"]:
+            gates["5"]="FAIL_DAILY_DRAWDOWN_STRESS"
     result = {"mode":"PAPER_RESEARCH_ONLY", "decision":"NO TRADE", "score":None, "complete_oos":complete,
-              "gates":gates,"stats":stats, "blockers":["independent mechanism review","full cost model",
+              "gates":gates,"stats":stats,"analytics":analytics, "blockers":["independent mechanism review","full cost model",
               "robustness", "luck and trial-wide DSR", "matched random and feasible passive baselines",
               "current analog EV and regime fit", "risk sizing and independent approval"]}
     (out/"brief.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
@@ -189,9 +225,11 @@ def main():
     c = load_config(a.config)
     out = output_dir(a.output)
     plan(c,out)
-    if a.stage in ("scout","backtest"):
+    if a.stage=="scout":
+        scout(c,a.data.resolve() if a.data else None,out)
+    elif a.stage=="backtest":
         require(a.data is not None, "Validated data directory required")
-        (scout if a.stage=="scout" else backtest)(c,a.data.resolve(),out)
+        backtest(c,a.data.resolve(),out)
     elif a.stage=="brief": brief(c,out)
 
 if __name__ == "__main__":

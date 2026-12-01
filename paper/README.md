@@ -41,7 +41,7 @@ The Risk Manager creates a real evidence report in the persistent runtime, indep
 {"decision":"PAPER_ONLY","engine_version":"2026.11","experiment_id":"hlhb-v1","config_sha256":"<actual hash>","strategy_sha256":"<actual hash>","evidence":"audit.md","evidence_sha256":"<actual audit file hash>"}
 ```
 
-Launcher check with the same approved strategy name prints hashes. Supported names are hlhb, K9Momentum, K9SmaCross, K9Donchian, K9BL888MSqueeze. The name is not an approval. Evidence path must be relative to runtime. Approval is for technical observation, not profitability. Then:
+Launcher check with the same approved strategy name prints hashes. Supported launch names are hlhb, K9Momentum, K9SmaCross, K9Donchian. K9BL888MSqueeze is available for research and preflight only; start is blocked. The name is not an approval. Evidence path must be relative to runtime. Approval is for technical observation, not profitability. Then:
 
 ```sh
 python paper/run_paper.py start /workspace/k9-paper-runtime APPROVED_STRATEGY
