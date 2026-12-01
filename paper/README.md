@@ -1,6 +1,6 @@
 # K9-hypergrok execution and research
 
-The default profile is three Bots, paper-only. Read BOOTSTRAP.md and OPERATING.md; historical research is external. Only a pinned, dedicated Freqtrade 2026.11 environment is supported initially (Python >=3.12). Do not use a credential-bearing Freqtrade instance.
+This profile is paper-only. Read OPERATING.md; historical research is performed separately. Only a pinned, dedicated Freqtrade 2026.11 environment is supported initially (Python >=3.12). Do not use a credential-bearing Freqtrade instance.
 
 ```sh
 python3 -m venv /workspace/k9-paper-venv
@@ -35,7 +35,7 @@ The example is development only. Use separate frozen chronological windows and c
 
 ## Review and launch
 
-The Risk Manager creates a real evidence report in the persistent runtime, independently checks engine, inputs and market-data results, then writes paper_review.json:
+The operator creates a real evidence report in the persistent runtime, independently checks engine, inputs and market-data results, then writes paper_review.json:
 
 ```json
 {"decision":"PAPER_ONLY","engine_version":"2026.11","experiment_id":"hlhb-v1","config_sha256":"<actual hash>","strategy_sha256":"<actual hash>","evidence":"audit.md","evidence_sha256":"<actual audit file hash>"}

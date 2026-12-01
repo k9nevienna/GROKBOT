@@ -1,23 +1,11 @@
-# K9-hypergrok
+# K9-hypergrok — Freqtrade
 
-Deterministic quantitative evaluation and three-Bot paper-trading operations. Adapted from Galleon Labs' HyperGrok. No real orders, credentials, leverage or additional expenditure. Freqtrade 2026.11; EUR 15 virtual wallet, one spot position, Kraken BTC/EUR and ETH/EUR, default 0.8% fee per side.
+Freqtrade 2026.11 paper trading and historical strategy evaluation. No real orders or credentials. Existing configuration uses Kraken spot, EUR 15 virtual wallet, BTC/EUR and ETH/EUR.
 
-## Research (no Grok required)
+## Setup
 
-[Research CLI and workflow](research/README.md) evaluate existing strategies with genuine exchange data, frozen dates, native Freqtrade wallet histories and licensed statistical primitives. See [preregistration](paper/RESEARCH.md), [strategy provenance](paper/strategies/NOTICE.md) and [vendored code](third_party/README.md). No candidate is automatically admitted.
+Install Python 3.12 or newer in a dedicated virtual environment and run `python -m pip install -r paper/requirements.txt` followed by `python -m pip check`.
 
-## Deployment (after review)
+See [paper trading](paper/README.md) and [historical research](research/README.md). The guarded launcher requires a manually prepared independent evidence review before dry-run execution. No Grok agents are required.
 
-Use [SETUP.md](SETUP.md). The three Bots operate a supplied, reviewed configuration; strategy discovery/development and historical benchmarking remain outside Grok.
-
-| Bot | Responsibility |
-| --- | --- |
-| [Trade Tester](agents/strategist.md) | Operations coordination and consolidated reporting |
-| [Risk Manager](agents/risk-manager.md) | Evidence and paper-ledger integrity |
-| [Execution Trader](agents/execution-trader.md) | Guarded Freqtrade operation |
-
-[Execution runbook](paper/README.md), [safety contract](paper/OPERATING.md), [retired profiles](unused-bots/README.md), [inactive upstream references](legacy/README.md). CI checks the actual pinned engine, strategy adapters, data integrity and research statistics. Successful tests are not proof of trading profitability.
-
-## Separate Pump.fun research
-
-[Seven-stage Pump.fun screening experiment](bot-pumpgrok/README.md): isolated offline evidence replay and read-only launch recording. Not admitted to the deployed Kraken desk; no live orders or additional expense.
+Vendored statistical and strategy primitives are retained solely for Freqtrade research and attribution; they are not independent trading bots. See [third-party notices](third_party/README.md) and [attribution](ATTRIBUTION.md).

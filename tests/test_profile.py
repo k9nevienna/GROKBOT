@@ -6,18 +6,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 class ProfileTest(unittest.TestCase):
-    def test_roles(self):
-        self.assertEqual({p.stem for p in (ROOT / "agents").glob("*.md")},
-                         {"strategist", "risk-manager", "execution-trader"})
-        self.assertEqual({p.stem for p in (ROOT / "unused-bots").glob("*.md") if p.stem != "README"},
-                         {"desk-lead", "market-analyst", "research-analyst", "trade-reviewer"})
-        for p in (ROOT / "agents").glob("*.md"):
-            self.assertIn("writes_to_exchange: false", p.read_text())
-
-    def test_skills(self):
-        self.assertEqual({p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")},
-                         {"k9-bootstrap","k9-quant-research","k9-risk-audit","k9-paper-operations"})
-
     def test_config(self):
         c = json.loads((ROOT / "paper/config.json").read_text())
         self.assertIs(c["dry_run"], True)
