@@ -8,7 +8,12 @@ Independent trading-system development workspace. The objective is a professiona
 - [upstream/freqtrade/](upstream/freqtrade/): pinned Freqtrade 2026.11 source (GPL-3.0).
 - [upstream/hypergrok-trading-desk/](upstream/hypergrok-trading-desk/): pinned HyperGrok Trading Desk source (MIT).
 - [upstream/PROVENANCE.md](upstream/PROVENANCE.md): source pins, verification, licenses and update procedure.
-- [bot-by-bl888m/](bot-by-bl888m/): separately imported research workflow; referenced `research.engine` and `paper/` integration are not present on main.
+- [bot-by-bl888m/](bot-by-bl888m/): BL888M strategy-miner research workflow (Scout, Quant, Skeptic, Builder roles); its `K9BL888MSqueeze` hypothesis is research-only and blocked from launch.
+- [paper/](paper/): guarded Freqtrade dry-run launcher, configuration and strategy adapters; see [paper/README.md](paper/README.md) and [paper/OPERATING.md](paper/OPERATING.md).
+- [research/](research/): pinned-engine backtest, bias-audit and cohort-comparison tooling used by paper candidates and BL888M.
+- [agents/](agents/) and [skills/](skills/): the three paper-only operator profiles (no exchange writes) and their skills.
+- [third_party/](third_party/): pinned MIT signal sources (cryptobt, cctlab) embedded by the strategy adapters, with licenses.
+- [tests/](tests/): launcher, profile, data-import and research checks; CI in [.github/workflows/](.github/workflows/).
 
 Keep upstream imports intact and integrate outside them through suitable interfaces. Preserve source credit and applicable license notices. See [ATTRIBUTION.md](ATTRIBUTION.md) for HyperGrok attribution.
 
