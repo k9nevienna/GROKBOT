@@ -4,7 +4,7 @@ Independent trading-system development workspace. The objective is a professiona
 
 ## Repository
 
-- [AGENTS.md](AGENTS.md): shared engineering principles for coding agents; Claude Code imports these through [CLAUDE.md](CLAUDE.md).
+- [AGENTS.md](AGENTS.md): shared engineering principles for coding agents, mirrored byte-for-byte in [CLAUDE.md](CLAUDE.md).
 - [upstream/freqtrade/](upstream/freqtrade/): pinned Freqtrade 2026.11 source (GPL-3.0).
 - [upstream/hypergrok-trading-desk/](upstream/hypergrok-trading-desk/): pinned HyperGrok Trading Desk source (MIT).
 - [upstream/PROVENANCE.md](upstream/PROVENANCE.md): source pins, verification, licenses and update procedure.
