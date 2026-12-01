@@ -1,3 +1,9 @@
+# K9-hypergrok
+
+**This branch is the three-Bot, Freqtrade-only paper-trading edition.** Start with [paper/BOOTSTRAP.md](paper/BOOTSTRAP.md) and [paper/README.md](paper/README.md). Do not invoke the original seven-Bot bootstrap, use its public template or load its exchange-write skills for this profile. The original HyperGrok project is preserved below for provenance and reference; its setup instructions are not the K9-hypergrok setup.
+
+---
+
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/hero-mobile.svg">
