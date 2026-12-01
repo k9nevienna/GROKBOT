@@ -1,6 +1,6 @@
 # K9-hypergrok
 
-Three-agent autonomous crypto **paper-trading** research desk, adapted from Galleon Labs' MIT-licensed HyperGrok. No real orders, exchange credentials, leverage, or additional expenses. Freqtrade handles deterministic simulation; agents handle research, audit and operations. Starting wallet: EUR 15, one spot position, Kraken EUR pairs, subject to market minimums.
+Three-agent autonomous crypto **paper-trading** research desk, adapted from Galleon Labs' MIT-licensed HyperGrok. No real orders, exchange credentials, leverage, or additional expenses. Freqtrade handles deterministic simulation; agents handle research, audit and operations. Starting wallet: EUR 15, one spot position, Kraken EUR pairs, subject to market minimums. Pinned Freqtrade 2026.11 and conservative 0.8% fee per side.
 
 ## Install
 
@@ -18,7 +18,8 @@ Create one Grok Bot named **Trade Tester** and send:
 
 - [Setup](SETUP.md) and [operating contract](paper/OPERATING.md)
 - [Freqtrade config, commands and review gate](paper/README.md)
+- [Preregistered quantitative experiment](paper/RESEARCH.md)
 - [Four retired profiles](unused-bots/README.md) and [inactive upstream references](legacy/README.md)
 - [Third-party strategy notice](paper/strategies/NOTICE.md)
 
-`python3 -m unittest discover -s tests -v` checks profile and simulated launch constraints offline. Deployment and profitability require separate evidence. The included HLHB candidate is unmodified and not proven profitable. No promise of returns. Upstream license and attribution are preserved.
+`python3 -m unittest discover -s tests -v` checks profile, negative launch cases and dataset ingestion offline. CI additionally installs the pinned Freqtrade and tests actual strategy loading and indicators. Deployment and profitability require separate evidence. The included HLHB candidate is unmodified and not proven profitable. No promise of returns. Upstream license and attribution are preserved.

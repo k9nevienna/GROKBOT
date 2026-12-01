@@ -1,31 +1,48 @@
-# K9-hypergrok — paper-trading profile
+# K9-hypergrok execution and research
 
-A three-Bot adaptation of HyperGrok for deterministic Freqtrade simulation. This is the default profile on main. Retired upstream materials are inactive.
-
-## Start in Grok Bot
-Create or reuse one Bot named Trade Tester. Send:
-> Set up K9-hypergrok from my fork's main branch. Follow paper/BOOTSTRAP.md, paper/ROLES.md and paper/OPERATING.md only. Create at most the three named Bots; remain strictly paper-only. Complete the independent setup and report verified results in one receipt.
-
-## Runtime
-Use a dedicated persistent directory outside the public repository. All commands below assume cwd is repo root and Freqtrade is installed and on PATH. The launcher checks config and strips FREQTRADE environment overrides; never use an existing authenticated configuration.
+The default profile is three Bots, paper-only. Read BOOTSTRAP.md, OPERATING.md and RESEARCH.md. Only a pinned, dedicated Freqtrade 2026.11 environment is supported initially (Python >=3.12). Do not use a credential-bearing Freqtrade instance.
 
 ```sh
-python3 paper/run_paper.py check /workspace/k9-paper-runtime
-freqtrade download-data --config paper/config.json --userdir /workspace/k9-paper-runtime --pairs BTC/EUR ETH/EUR --timeframes 4h --dl-trades
-freqtrade backtesting --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange START-END
-freqtrade lookahead-analysis --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange START-END
-freqtrade recursive-analysis --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange START-END
+python3 -m venv /workspace/k9-paper-venv
+. /workspace/k9-paper-venv/bin/activate
+python -m pip install -r paper/requirements.txt
+python -m pip check
+python paper/run_paper.py check /workspace/k9-paper-runtime
+python paper/run_paper.py market /workspace/k9-paper-runtime
 ```
-Replace START-END with preregistered YYYYMMDD-YYYYMMDD dates. Confirm installed CLI flags, sanitize FREQTRADE_* environment overrides for every invocation and capture actual outputs. Kraken's public candle endpoint has limited history, so use supported trade data/official archives if necessary and verify coverage. Backtest fee and slippage assumptions separately; exchange minimums and stop-loss reserve can make EUR 15 infeasible. Do not alter the budget to force fills. The bundled strategy is a GPL-3.0 candidate, not an endorsement; its original stop-loss is large and its signals may be sparse. Keep rejected experiments.
 
-The Risk Manager writes `paper_review.json` in the runtime directory after independent review:
+Check uses the actual Freqtrade resolver, config validation, and synthetic candles to test indicator execution. Market uses public exchange data and Freqtrade's own minimum stake calculation; it is an initial-balance check, not a guarantee of any fill. Record source UTC time, dependencies and outputs. No account or keys. Python and the engine must run in the same environment. No existing authenticated installation is modified.
+
+## Historical test
+
+Preregistered dates and cost model are in RESEARCH.md. Prefer official Kraken OHLCVT archives, including 240 and 60 minute CSVs for the two pairs. Download the necessary files, verify archive provenance and hash, extract the required pair CSVs safely, and import the window including warmup (e.g. 20201001 through 20261001). Example:
+
+```sh
+python paper/import_kraken.py /path/to/XBTEUR_240.csv /workspace/k9-paper-runtime/data/kraken --pair BTC/EUR --minutes 240 --start 20201001 --end 20261001
+```
+
+Repeat for ETH and 60-minute files. A gap is a blocker for that claimed window, not a reason to synthesize prices. Verify output hashes. If no archive can be obtained, use supported exchange trade-history download with explicit coverage; never claim an untested period. All commands from checkout root using same venv, sanitized environment (remove FREQTRADE_* and PYTHONPATH/PYTHONHOME).
+
+```sh
+python -I -m freqtrade backtesting --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange 20210101-20240101 --timeframe-detail 1h --cache none
+python -I -m freqtrade lookahead-analysis --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange 20210101-20240101
+python -I -m freqtrade recursive-analysis --config paper/config.json --userdir /workspace/k9-paper-runtime --strategy-path paper/strategies --strategy hlhb --timerange 20210101-20240101 --startup-candle 30 100 200 400
+```
+
+The example is development only. Use separate frozen chronological windows and cost-sensitivity runs; record all outputs and baseline comparisons. Bias checks are not profitability tests. Pin dependency inventory and dataset hashes. No position stacking. Never use live trades, credentials or testnet.
+
+## Review and launch
+
+The Risk Manager creates a real evidence report in the persistent runtime, independently checks engine, inputs and market-data results, then writes paper_review.json:
+
 ```json
-{"decision":"PAPER_ONLY","experiment_id":"hlhb-v1","config_sha256":"<actual hash>","strategy_sha256":"<actual hash>","evidence":"<actual audit report path and verdict>"}
+{"decision":"PAPER_ONLY","engine_version":"2026.11","experiment_id":"hlhb-v1","config_sha256":"<actual hash>","strategy_sha256":"<actual hash>","evidence":"audit.md","evidence_sha256":"<actual audit file hash>"}
 ```
-The launcher prints hashes at check time. Then:
-```sh
-python3 paper/run_paper.py start /workspace/k9-paper-runtime
-```
-Run in foreground under an appropriate process supervisor only after checking runtime persistence; do not assume hibernation is safe. One process per experiment; distinct SQLite database. Review is a workflow guard, not privilege isolation. FreqUI is optional and disabled until safe localhost-only setup is verified.
 
-References: https://www.freqtrade.io/en/stable/configuration/ ; https://www.freqtrade.io/en/stable/lookahead-analysis/ ; https://www.freqtrade.io/en/stable/recursive-analysis/ . No live orders, keys, expenses or guarantee of returns.
+Launcher check prints hashes. Evidence path must be relative to runtime. Approval is for technical observation, not profitability. Then:
+
+```sh
+python paper/run_paper.py start /workspace/k9-paper-runtime
+```
+
+The guarded launcher snapshots exact inputs per experiment, checks the review and public minimums again, then starts the engine with a unique persistent SQLite database and log in experiments/<id>/. One runtime lock, including the child process. Do not remove the lock or reset a ledger. A changed input under an existing id is rejected. Verify child process, effective dry-run state, logs and data freshness before claiming deployment. Record process gaps and recovery; cloud hibernation may break uptime. FreqUI remains disabled until safe dedicated localhost configuration is separately implemented and validated. No guarantee of returns.
