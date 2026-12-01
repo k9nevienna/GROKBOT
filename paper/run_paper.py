@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "config.json"
 STRATEGY = ROOT / "strategies" / "hlhb.py"
 ENGINE = "2026.11"
-CANDIDATES = {"hlhb": "4h", "K9Momentum": "1d", "K9SmaCross": "1d", "K9Donchian": "1d"}
+CANDIDATES = {"hlhb": "4h", "K9Momentum": "1d", "K9SmaCross": "1d", "K9Donchian": "1d", "K9BL888MSqueeze": "4h"}
 
 def candidate_config(name):
     require(name in CANDIDATES, "Unknown strategy")

@@ -1,0 +1,27 @@
+name: BL888M research module checks
+on:
+  push:
+    paths:
+      - 'bot-by-bl888m/**'
+      - 'paper/strategies/K9BL888MSqueeze.py'
+      - 'paper/run_paper.py'
+      - 'research/engine.py'
+      - 'research/compare.py'
+      - '.github/workflows/bl888m.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s bot-by-bl888m/tests -v
+      - run: python -m pip install -r paper/requirements.txt
+      - run: python -m pip check
+      - run: python paper/run_paper.py check "$RUNNER_TEMP/bl888m-runtime" K9BL888MSqueeze

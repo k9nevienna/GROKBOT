@@ -11,3 +11,5 @@ Candidates: hlhb, K9Donchian, K9Momentum, K9SmaCross. See paper/strategies/NOTIC
 If GitHub's runner receives HTTP 403, do not bypass the CDN restriction. Use Kraken's documented full ZIP download locally, join parts as instructed, then `python -m research.kraken_archive /path/to/data/kraken --archive /path/to/Kraken_OHLCVT_Full.zip`. This checks the published full SHA-256 before extracting. The initial GitHub archive acquisition returned HTTP 403; no historical results were produced. The exact data snapshot is retained as a requirement.
 
 Use `--audit` for native lookahead and recursive diagnostics on development data; missing or sparse outputs remain inconclusive, and recursive output requires review. Use `python -m research compare development --output /path/to/results` for same-fee cohort comparison. DSR is exploratory and withheld if the registered cohort is incomplete or invalid. No automatic selection or promotion.
+
+BL888M adds a separate research hypothesis and rolling windows via [its own CLI](../bot-by-bl888m/README.md). The original four-candidate cohort and benchmark remain frozen. No new strategy is automatically admitted.

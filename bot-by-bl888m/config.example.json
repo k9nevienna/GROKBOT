@@ -1,0 +1,39 @@
+{
+  "lab_name": null,
+  "markets": [
+    "BTC/EUR",
+    "ETH/EUR"
+  ],
+  "existing_data_sources": null,
+  "paper_capital_eur": 15,
+  "max_risk_per_trade_eur": null,
+  "max_daily_loss_eur": null,
+  "max_drawdown_fraction": null,
+  "timezone": null,
+  "morning_brief_time": null,
+  "brief_channel": null,
+  "timeframes": [
+    "4h"
+  ],
+  "max_trades_per_day": null,
+  "maximum_setups": 3,
+  "max_leverage": 1,
+  "shorting": false,
+  "experience_level": null,
+  "scan_times_local": [
+    "08:00",
+    "20:00"
+  ],
+  "trigger_range_multiple": 3,
+  "variant_ceiling": 50,
+  "min_analog_count": 50,
+  "min_ev_r": 0.15,
+  "min_oos_trades": 100,
+  "slow_system_min_oos_trades": 50,
+  "minimum_reward_risk": 2,
+  "minimum_score": 8,
+  "first_train": "20210101",
+  "last_test_end": "20261001",
+  "strategy": "K9BL888MSqueeze",
+  "fee_per_side": 0.008
+}

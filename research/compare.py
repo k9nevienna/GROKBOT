@@ -26,7 +26,7 @@ def compare(output,period,fee):
         if manifest["commit"]!=first[1]["commit"] or not r.index.equals(first[2].index) or any(sources[x]!=first_sources[x] for x in common):
             raise ValueError("Non-comparable trial inputs")
     trial_srs=[float(r.mean()/r.std(ddof=1)) if r.std(ddof=1)>0 else float("nan") for _,_,r in cohort.values()]
-    complete=set(cohort)==set(CANDIDATES)
+    complete=set(cohort)=={"hlhb","K9Momentum","K9SmaCross","K9Donchian"}
     results=[]
     for name,(report,_,r) in cohort.items():
         results.append({"strategy":name,"net_pnl":report["net_pnl"],"trade_count":report["trade_count"],"metrics":report["metrics"],"deflated_sharpe_exploratory":deflated(r,trial_srs) if complete else None,"bias_audit":report["bias_audit"]})

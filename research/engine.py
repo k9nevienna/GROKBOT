@@ -16,7 +16,7 @@ from .evaluation import summarize, paired, finite, stats
 PERIODS={"development":("20210101","20240101"),"validation":("20240101","20250101"),"historical":("20250101","20261001")}
 FEES=(.004,.008,.01,.016)
 MINUTES={"1h":60,"4h":240,"1d":1440}
-WARMUP={"hlhb":30,"K9Momentum":61,"K9SmaCross":100,"K9Donchian":20}
+WARMUP={"hlhb":30,"K9Momentum":61,"K9SmaCross":100,"K9Donchian":20,"K9BL888MSqueeze":125}
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def day(s): return int(datetime.strptime(s,"%Y%m%d").replace(tzinfo=timezone.utc).timestamp())
@@ -76,12 +76,18 @@ def passive(directory,pair,start,end,fee):
     equity.iloc[-1]=.75+(equity.iloc[-1]-.75)*(1-fee)
     return equity.pct_change(fill_method=None).iloc[1:]
 
-def run(strategy,period,fee,data,output,audit=False):
+def run(strategy,period,fee,data,output,audit=False,*,window=None,reuse=False):
     if version("freqtrade")!=guard.ENGINE: raise RuntimeError("Pinned Freqtrade required")
     if fee not in FEES: raise ValueError("Unregistered fee")
     if audit and period!="development": raise ValueError("Bias diagnostics use development only")
     cfg=guard.candidate_config(strategy)
-    start,end=map(day,PERIODS[period])
+    if window is not None:
+        if strategy!="K9BL888MSqueeze" or audit or not period.startswith("bl888m-") or len(window)!=2 or not period.endswith("-"+window[0]+"-"+window[1]):
+            raise ValueError("Unregistered custom window")
+        start,end=map(day,window)
+        if not day("20210101")<=start<end<=day("20261001"): raise ValueError("Outside BL888M window")
+    else:
+        start,end=map(day,PERIODS[period])
     tf=cfg["timeframe"]
     lo=start-WARMUP[strategy]*MINUTES[tf]*60
     data=data.resolve(); output=output.resolve()
@@ -93,7 +99,14 @@ def run(strategy,period,fee,data,output,audit=False):
     if subprocess.check_output(["git","-C",str(guard.ROOT.parent),"status","--porcelain"],text=True).strip(): raise ValueError("Commit research code before running")
     manifest={"commit":commit,"strategy":strategy,"strategy_sha256":digest(source),"config":cfg,"period":period,"start":start,"end_exclusive":end,"fee":fee,"data":inputs,"engine":guard.ENGINE,"audit_requested":audit}
     runid=hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()[:20]
-    runroot=output/runid; runroot.mkdir(parents=True,exist_ok=False)
+    runroot=output/runid
+    if reuse and runroot.exists():
+        if json.loads((runroot/"manifest.json").read_text())!=manifest: raise ValueError("Stored manifest mismatch")
+        report=json.loads((runroot/"report.json").read_text())
+        archives=list((runroot/"results").glob("*.zip"))
+        if len(archives)!=1 or digest(archives[0])!=report["archive_sha256"]: raise ValueError("Stored archive mismatch")
+        return runroot,report
+    runroot.mkdir(parents=True,exist_ok=False)
     save(runroot/"manifest.json",manifest)
     save(runroot/"config.json",cfg)
     strat=runroot/"strategies";strat.mkdir()

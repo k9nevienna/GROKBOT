@@ -17,3 +17,7 @@ Use [SETUP.md](SETUP.md). The three Bots operate a supplied, reviewed configurat
 | [Execution Trader](agents/execution-trader.md) | Guarded Freqtrade operation |
 
 [Execution runbook](paper/README.md), [safety contract](paper/OPERATING.md), [retired profiles](unused-bots/README.md), [inactive upstream references](legacy/README.md). CI checks the actual pinned engine, strategy adapters, data integrity and research statistics. Successful tests are not proof of trading profitability.
+
+## BL888M strategy-miner extension
+
+[BL888M protocol and developer-side workflow](bot-by-bl888m/README.md) defines Scout, Quant, Skeptic and Builder roles and reuses the native research engine. The new squeeze hypothesis is separate from the original frozen cohort. No automatic paper admission or real execution.
