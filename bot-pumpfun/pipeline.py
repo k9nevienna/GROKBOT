@@ -106,7 +106,7 @@ class Replay:
             raise ValueError("invalid virtual capital")
         if not number(fee, 0, 0.99): raise ValueError("invalid fee")
         self.initial, self.cash, self.stake, self.fee = cash, cash, stake, fee
-        self.positions, self.seen = {}, set()
+        self.positions, self.seen, self.launches = {}, set(), {}
         self.closed, self.events = [], []
         self.last_ts = -1
         self.counts = Counter()
@@ -120,13 +120,22 @@ class Replay:
         if not number(ts) or ts < self.last_ts: raise ValueError("nonchronological/invalid event")
         if not isinstance(mint, str) or not mint.strip(): raise ValueError("missing mint")
         kind = event.get("kind")
-        if kind not in ("launch", "tick"): raise ValueError("unknown event kind")
+        if kind not in ("launch", "candidate", "tick"): raise ValueError("unknown event kind")
         self.last_ts = ts
         if mint in self.positions:
             self.exit_guard(event)
-        if kind != "launch" or mint in self.seen: return
+        if kind == "launch":
+            if mint not in self.launches:
+                self.launches[mint] = ts
+                self.counts["SCOUT"] += 1
+            return
+        if kind != "candidate" or mint in self.seen: return
+        if mint not in self.launches: raise ValueError("candidate without recorded launch")
+        if ts - self.launches[mint] < 600:
+            self.log(event, "deferred", reason="two complete five-minute windows required")
+            return
         self.seen.add(mint)
-        self.counts["SCOUT"] += 1
+        self.counts["SCREENED"] += 1
         results = screen(event)
         self.log(event, "screen", gates=results)
         if len(results) != 4 or not all(r["go"] for r in results):
@@ -183,7 +192,8 @@ class Replay:
         return dict(mode="offline_hypothetical_quote_replay", initial_cash=self.initial,
                     cash=self.cash, realized_pnl=sum(t["pnl"] for t in self.closed),
                     unresolved_positions=self.positions, closed=self.closed,
-                    counts=dict(self.counts), halted=self.halted, events=self.events)
+                    counts=dict(self.counts), halted=self.halted, events=self.events,
+                    unscreened_launches=len(self.launches)-len(self.seen))
 
 
 def main():
