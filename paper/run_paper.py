@@ -18,6 +18,8 @@ CANDIDATES = {"hlhb": "4h", "K9Momentum": "1d", "K9SmaCross": "1d", "K9Donchian"
 def candidate_config(name):
     require(name in CANDIDATES, "Unknown strategy")
     c = json.loads(CONFIG.read_text())
+    validate_config(c)
+    require(c["strategy"]=="hlhb", "Unexpected base config strategy")
     c.update(strategy=name, timeframe=CANDIDATES[name])
     validate_config(c)
     return c

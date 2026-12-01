@@ -1,0 +1,6 @@
+# K9 deterministic historical research
+Run outside Grok. Install paper/requirements.txt; use official Kraken files and paper/import_kraken.py (60, 240, 1440 minutes), with manifests. For daily candidates provide >=100 days of warmup before 20210101; preserve all periods through 20261001. Data and output directories are separate from Git. Example:
+```sh
+python -m research K9Donchian development --data /path/to/data/kraken --output /path/to/results
+```
+Candidates: hlhb, K9Donchian, K9Momentum, K9SmaCross. See paper/strategies/NOTICE.md. Development first; validation and historical pseudo-holdout are explicit separate runs. Fees .004/.008/.01/.016; run all predeclared scenarios rather than selecting favorable costs. Each run has content-derived ID, pinned source, config, dataset identities, dependency inventory, raw Freqtrade ZIP and daily equity-derived statistics. Preserve failure artifacts; no overwrite. Daily samples miss intraday drawdowns. Passive benchmarks are idealized unleveraged 95% exposure without historical exchange-minimum enforcement. No admission or profitability claim follows automatically. Bias checks and trial-wide DSR require separate evidence; do not infer them from summary metrics. Upstream code is pinned under third_party; no upstream data copied.
