@@ -1,9 +1,9 @@
 {
   "name": "k9-hypergrok",
-  "description": "Three-agent Freqtrade paper-only research desk",
+  "description": "Deterministic historical research and three-agent paper-only operations",
   "version": "0.1.0",
   "license": "MIT",
-  "repository": "https://github.com/k9nevienna/hypergrok-trading-desk",
+  "repository": "https://github.com/k9nevienna/k9-hypergrok",
   "keywords": [
     "grok-bot",
     "freqtrade",

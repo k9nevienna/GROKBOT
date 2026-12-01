@@ -22,3 +22,6 @@ Research rationale:
 - https://github.com/freqtrade/freqtrade/blob/2026.11/freqtrade/exchange/exchange.py — actual minimum stake logic distinguishes quote cost and base amount limits; use installed engine instead of approximating.
 
 Status at preregistration: no market backtest run, no strategy accepted, no real capital authorized.
+
+## Preregistered candidate extension (before first results)
+Alongside HLHB, compare K9Momentum (60-day long-or-flat), K9SmaCross (20/100-day SMA), K9Donchian (20-day published close-based Donchian submodel with midpoint trailing stop). Daily candles; binary exposure, same wallet/costs, no resizing. No parameter search. The 99% emergency engine stop is a wrapper constraint, not part of the cited signal rules. Do not call these reproductions of the original multi-asset portfolios. Passive benchmark is idealized 95% exposure until historical min-order feasibility is established. Development results first; keep later windows separate. Selective official archive extraction records HTTPS part versions, CRC and CSV SHA; it does not verify the full published archive SHA. Full-archive verification remains available by manual download.

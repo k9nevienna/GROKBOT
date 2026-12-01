@@ -1,6 +1,6 @@
 # K9-hypergrok execution and research
 
-The default profile is three Bots, paper-only. Read BOOTSTRAP.md, OPERATING.md and RESEARCH.md. Only a pinned, dedicated Freqtrade 2026.11 environment is supported initially (Python >=3.12). Do not use a credential-bearing Freqtrade instance.
+The default profile is three Bots, paper-only. Read BOOTSTRAP.md and OPERATING.md; historical research is external. Only a pinned, dedicated Freqtrade 2026.11 environment is supported initially (Python >=3.12). Do not use a credential-bearing Freqtrade instance.
 
 ```sh
 python3 -m venv /workspace/k9-paper-venv
@@ -13,7 +13,9 @@ python paper/run_paper.py market /workspace/k9-paper-runtime
 
 Check uses the actual Freqtrade resolver, config validation, and synthetic candles to test indicator execution. Market uses public exchange data and Freqtrade's own minimum stake calculation; it is an initial-balance check, not a guarantee of any fill. Record source UTC time, dependencies and outputs. No account or keys. Python and the engine must run in the same environment. No existing authenticated installation is modified.
 
-## Historical test
+## Historical test (developer-side only; not a Grok task)
+
+Prefer the unified [research CLI](../research/README.md).
 
 Preregistered dates and cost model are in RESEARCH.md. Prefer official Kraken OHLCVT archives, including 240 and 60 minute CSVs for the two pairs. Download the necessary files, verify archive provenance and hash, extract the required pair CSVs safely, and import the window including warmup (e.g. 20201001 through 20261001). Example:
 
@@ -39,10 +41,10 @@ The Risk Manager creates a real evidence report in the persistent runtime, indep
 {"decision":"PAPER_ONLY","engine_version":"2026.11","experiment_id":"hlhb-v1","config_sha256":"<actual hash>","strategy_sha256":"<actual hash>","evidence":"audit.md","evidence_sha256":"<actual audit file hash>"}
 ```
 
-Launcher check prints hashes. Evidence path must be relative to runtime. Approval is for technical observation, not profitability. Then:
+Launcher check with the same approved strategy name prints hashes. Supported names are hlhb, K9Momentum, K9SmaCross, K9Donchian. The name is not an approval. Evidence path must be relative to runtime. Approval is for technical observation, not profitability. Then:
 
 ```sh
-python paper/run_paper.py start /workspace/k9-paper-runtime
+python paper/run_paper.py start /workspace/k9-paper-runtime APPROVED_STRATEGY
 ```
 
 The guarded launcher snapshots exact inputs per experiment, checks the review and public minimums again, then starts the engine with a unique persistent SQLite database and log in experiments/<id>/. One runtime lock, including the child process. Do not remove the lock or reset a ledger. A changed input under an existing id is rejected. Verify child process, effective dry-run state, logs and data freshness before claiming deployment. Record process gaps and recovery; cloud hibernation may break uptime. FreqUI remains disabled until safe dedicated localhost configuration is separately implemented and validated. No guarantee of returns.
