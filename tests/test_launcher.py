@@ -27,8 +27,14 @@ class GuardTest(unittest.TestCase):
     def test_rejects_credentials_and_remote_controls(self):
         c=self.config(); c["exchange"]["key"]="dummy"
         with self.assertRaises(SystemExit): launcher.validate_config(c)
-        c=self.config(); c["api_server"]["enabled"]=True
-        with self.assertRaises(SystemExit): launcher.validate_config(c)
+        for key in ("api_server", "telegram", "discord", "webhook", "external_message_consumer"):
+            for enabled in (False, True):
+                c=self.config(); c[key]={"enabled":enabled}
+                with self.subTest(key=key,enabled=enabled), self.assertRaises(SystemExit):
+                    launcher.validate_config(c)
+
+    def test_baseline_config_admitted(self):
+        launcher.validate_config(self.config())
 
     def test_environment_overrides_removed(self):
         with patch.dict(os.environ,{"FREQTRADE__DRY_RUN":"false","PYTHONPATH":"/bad","NORMAL":"ok"}):

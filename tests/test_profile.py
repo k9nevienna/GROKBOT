@@ -27,8 +27,8 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(c["max_open_trades"], 1)
         self.assertEqual(c["exchange"]["key"], "")
         self.assertEqual(c["exchange"]["secret"], "")
-        self.assertFalse(c["api_server"]["enabled"])
-        self.assertFalse(c["telegram"]["enabled"])
+        for key in ("api_server", "telegram", "discord", "webhook", "external_message_consumer"):
+            self.assertNotIn(key, c)
 
     def test_python_syntax(self):
         for p in (ROOT / "paper").rglob("*.py"):

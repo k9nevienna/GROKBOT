@@ -32,15 +32,17 @@ def validate_config(c):
             "Unsafe or unexpected paper configuration")
     allowed = set(required) | {"$schema", "fiat_display_currency", "cancel_open_orders_on_exit",
         "unfilledtimeout", "entry_pricing", "exit_pricing", "exchange", "pairlists",
-        "telegram", "api_server", "internals"}
+        "internals"}
     require(set(c) <= allowed, "Unreviewed configuration keys")
     require(c.get("exchange") == {"name": "kraken", "key": "", "secret": "",
         "ccxt_config": {}, "ccxt_async_config": {},
         "pair_whitelist": ["BTC/EUR", "ETH/EUR"], "pair_blacklist": []},
         "Unexpected exchange settings")
     require(c.get("pairlists") == [{"method": "StaticPairList"}], "Unexpected pairlist")
-    require(c.get("api_server") == {"enabled": False} and
-            c.get("telegram") == {"enabled": False}, "Unexpected remote controls")
+    # RPC sections are optional upstream, but incomplete sections fail schema validation.
+    # Reject their presence entirely in this credential-free profile.
+    require(not ({"telegram", "api_server", "discord", "webhook", "external_message_consumer"} & c.keys()),
+            "Unexpected remote controls")
 
 def clean_env():
     return {k:v for k,v in os.environ.items()

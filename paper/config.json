@@ -49,12 +49,6 @@
       "method": "StaticPairList"
     }
   ],
-  "telegram": {
-    "enabled": false
-  },
-  "api_server": {
-    "enabled": false
-  },
   "initial_state": "running",
   "force_entry_enable": false,
   "position_adjustment_enable": false,

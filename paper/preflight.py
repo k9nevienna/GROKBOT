@@ -25,6 +25,9 @@ def run(config_path, strategy_path, runtime, market=False):
     strategy=StrategyResolver.load_strategy(cfg)
     check(Path(strategy.__file__).resolve()==strategy_path.resolve(), "Unexpected strategy resolved")
     validate_config_consistency(cfg)
+    check(not any(cfg.get(k, {}).get("enabled", False) for k in
+                  ("telegram", "api_server", "discord", "webhook", "external_message_consumer")),
+          "Effective config enables remote controls")
     check(strategy.timeframe=="4h" and not strategy.can_short and
           not strategy.position_adjustment_enable, "Unexpected strategy mode")
     # Synthetic candles are an API/indicator smoke test, never a market backtest.
