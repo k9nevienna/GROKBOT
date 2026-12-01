@@ -1,0 +1,24 @@
+name: Pump.fun offline research tests
+on:
+  push:
+    branches: [main]
+    paths: ['bot-pumpfun/**', '.github/workflows/pumpfun.yml']
+  pull_request:
+    paths: ['bot-pumpfun/**', '.github/workflows/pumpfun.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q bot-pumpfun
+      - run: python -m unittest discover -s bot-pumpfun -p 'test_*.py' -v
