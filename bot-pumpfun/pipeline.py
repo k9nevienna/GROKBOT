@@ -118,8 +118,14 @@ class Replay:
     def process(self, event):
         ts, mint = event.get("ts"), event.get("mint")
         if not number(ts) or ts < self.last_ts: raise ValueError("nonchronological/invalid event")
-        if not isinstance(mint, str) or not mint.strip(): raise ValueError("missing mint")
         kind = event.get("kind")
+        if kind == "feed_gap":
+            self.last_ts = ts
+            self.halted = True
+            self.counts["FEED_GAP"] += 1
+            self.events.append(dict(ts=ts, kind="feed_gap", reason="incomplete observation; no new entries"))
+            return
+        if not isinstance(mint, str) or not mint.strip(): raise ValueError("missing mint")
         if kind not in ("launch", "candidate", "tick"): raise ValueError("unknown event kind")
         self.last_ts = ts
         if mint in self.positions:
