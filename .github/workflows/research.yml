@@ -1,0 +1,53 @@
+name: K9 historical development benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['research/kraken_archive.py', '.github/workflows/research.yml']
+permissions:
+  contents: read
+concurrency:
+  group: k9-historical-development
+  cancel-in-progress: false
+jobs:
+  historical:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r paper/requirements.txt
+      - run: python -m pip check
+      - name: Fetch verified official archive members
+        run: python -m research.kraken_archive "$RUNNER_TEMP/k9-data"
+      - name: Run frozen development benchmark
+        run: |
+          failed=0
+          for candidate in hlhb K9Momentum K9SmaCross K9Donchian; do
+            python -m research "$candidate" development --data "$RUNNER_TEMP/k9-data" --output "$RUNNER_TEMP/k9-results" || failed=1
+          done
+          exit "$failed"
+      - name: Show reports and failures
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/k9-results" ]; then
+            find "$RUNNER_TEMP/k9-results" -type f \( -name report.json -o -name failure.json \) -print -exec cat {} \;
+            find "$RUNNER_TEMP/k9-results" -name backtesting.log -exec tail -n 35 {} \;
+          fi
+      - name: Preserve compact evidence (no raw market data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k9-development-evidence
+          path: |
+            ${{ runner.temp }}/k9-data/archive_provenance.json
+            ${{ runner.temp }}/k9-results/*/manifest.json
+            ${{ runner.temp }}/k9-results/*/report.json
+            ${{ runner.temp }}/k9-results/*/failure.json
+            ${{ runner.temp }}/k9-results/*/dependencies.txt
+            ${{ runner.temp }}/k9-results/*/backtesting.log
+          retention-days: 7
+          if-no-files-found: warn
