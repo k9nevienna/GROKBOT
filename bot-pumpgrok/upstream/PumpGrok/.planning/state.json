@@ -1,0 +1,58 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v4",
+  "phases": [
+    {
+      "number": "11",
+      "name": "Engineering foundation and quality",
+      "status": "complete"
+    },
+    {
+      "number": "12",
+      "name": "Event runtime core",
+      "status": "complete"
+    },
+    {
+      "number": "13",
+      "name": "Curve truth, live market data and recorder",
+      "status": "complete"
+    },
+    {
+      "number": "14",
+      "name": "Event-driven desk and Grok gateway",
+      "status": "complete"
+    },
+    {
+      "number": "15",
+      "name": "Strategy framework and multi-strategy paper",
+      "status": "complete"
+    },
+    {
+      "number": "16",
+      "name": "Backtest v2 and autonomous evaluation",
+      "status": "complete"
+    },
+    {
+      "number": "17",
+      "name": "Risk hardening and promotion lifecycle",
+      "status": "complete"
+    },
+    {
+      "number": "18",
+      "name": "Dormant live path, amendment-gated",
+      "status": "in_progress"
+    },
+    {
+      "number": "19",
+      "name": "Observability, docs, hardening and milestone audit",
+      "status": "in_progress"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Reconciled 2026-11-30: phases 11-17 complete; phases 18/19 partially landed via PRs #156-#172; remainder owned by PumpMuse v5 (Linear SPE-41335)"
+  },
+  "updated_at": "2026-11-30T00:00:00.000Z"
+}
