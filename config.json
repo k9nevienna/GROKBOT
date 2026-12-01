@@ -10,7 +10,6 @@
   "tradable_balance_ratio": 0.95,
   "fiat_display_currency": "EUR",
   "timeframe": "4h",
-  "strategy": "hlhb",
   "cancel_open_orders_on_exit": true,
   "unfilledtimeout": {
     "entry": 10,
@@ -49,7 +48,7 @@
       "method": "StaticPairList"
     }
   ],
-  "initial_state": "running",
+  "initial_state": "stopped",
   "force_entry_enable": false,
   "position_adjustment_enable": false,
   "internals": {

@@ -1,1 +1,0 @@
-Selected verbatim upstream files, not a standalone installation. See UPSTREAM.json and LICENSE. No bundled data, execution configs or upstream workflow is imported. Run only through K9 reviewed adapters/tests.

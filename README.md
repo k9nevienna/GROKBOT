@@ -1,11 +1,14 @@
-# K9-hypergrok — Freqtrade
+# K9 Freqtrade
 
-Freqtrade 2026.11 paper trading and historical strategy evaluation. No real orders or credentials. Existing configuration uses Kraken spot, EUR 15 virtual wallet, BTC/EUR and ETH/EUR.
+Minimal Freqtrade 2026.11 baseline. No custom strategies, Grok agents or external trading frameworks. Dry-run only by default; no credentials included.
 
-## Setup
+## Docker Compose
 
-Install Python 3.12 or newer in a dedicated virtual environment and run `python -m pip install -r paper/requirements.txt` followed by `python -m pip check`.
+```sh
+docker compose run --rm freqtrade --version
+docker compose run --rm freqtrade create-userdir --userdir /freqtrade/user_data
+```
 
-See [paper trading](paper/README.md) and [historical research](research/README.md). The guarded launcher requires a manually prepared independent evidence review before dry-run execution. No Grok agents are required.
+Add a strategy of your choice to `user_data/strategies` before backtesting or starting trading. No strategy is supplied and no trading service starts automatically. Example backtest: `docker compose run --rm freqtrade backtesting --config /freqtrade/config.json --strategy YOUR_STRATEGY` (download historical data first).
 
-Vendored statistical and strategy primitives are retained solely for Freqtrade research and attribution; they are not independent trading bots. See [third-party notices](third_party/README.md) and [attribution](ATTRIBUTION.md).
+Native Python alternative: `python -m pip install -r requirements.txt` in a dedicated environment.

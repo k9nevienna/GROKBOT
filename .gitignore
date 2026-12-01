@@ -2,10 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
-*.sqlite
-*.sqlite-*
+*.sqlite*
 *.log
-paper_review.json
 user_data/
-k9-paper-runtime/
 .pytest_cache/
