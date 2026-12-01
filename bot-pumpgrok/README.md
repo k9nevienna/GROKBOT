@@ -11,18 +11,18 @@ Independent of the Kraken/Freqtrade desk. Simulation only: no Grok deployment, k
 - CHIEF: four GO verdicts required; one virtual position, $100 virtual starting capital, $2 notional, quote capacity and depth constraints.
 - EXIT: monitor subsequent quote/risk ticks, liquidity decline, stop and profit thresholds. A missing sell quote is an unresolved position, not a successful exit.
 
-The post and screenshot are recorded in [source notes](SOURCE.md). [Archived upstream documents](upstream/pumpgrok-sources.json) are pinned to PumpGrok f52d252dfc1c0a410be1b2304ab9095b42512b5e and separately licensed under [AGPL-3.0](upstream/LICENSE). They are reference material only; never load their live execution or setup instructions. The current upstream is a ten-seat desk, not the advertised seven-seat system. Its previous MIT screening engine was https://github.com/zostaff/grokbot-pumpfun/tree/409e74c905faa0e9de42e918efe2c604f206856e (historical pin; dry-run, live executor stub). No upstream executable code is copied into this experiment.
+The post and screenshot are recorded in [source notes](SOURCE.md). [Archived upstream documents](upstream/pumpgrok-sources.json) are pinned to PumpGrok f52d252dfc1c0a410be1b2304ab9095b42512b5e and separately licensed under [AGPL-3.0](upstream/LICENSE). They are reference material only; never load their live execution or setup instructions. The current upstream is a ten-seat desk, not the advertised seven-seat system. Its previous MIT screening engine was https://github.com/zostaff/grokbot-pumpgrok/tree/409e74c905faa0e9de42e918efe2c604f206856e (historical pin; dry-run, live executor stub). The original upstream repository is archived separately under upstream/PumpGrok when the pinned import completes; do not execute or import it into the experiment. See upstream/IMPORT.md.
 
 ## Run
 From repository root, offline tests:
-    python -m unittest discover -s bot-pumpfun -p 'test_*.py'
+    python -m unittest discover -s bot-pumpgrok -p 'test_*.py'
 
 Free discovery recorder (optional, outside Grok; install websockets in a local virtual environment):
     python -m pip install websockets==15.0.1
-    python bot-pumpfun/scout.py --seconds 3600 --output /tmp/pump-launches.jsonl
+    python bot-pumpgrok/scout.py --seconds 3600 --output /tmp/pump-launches.jsonl
 
 Offline replay, with actual normalized evidence supplied by an independent data adapter:
-    python bot-pumpfun/pipeline.py /path/to/evidence.jsonl --output /path/to/result.json
+    python bot-pumpgrok/pipeline.py /path/to/evidence.jsonl --output /path/to/result.json
 
 Input events sorted by UNIX UTC observation timestamp (seconds). Launch: kind=launch, mint, ts. Candidate: kind=candidate, same mint, ts >= launch + 600 seconds, gates map (RUG/BUNDLE/WHALES/HEAT), optional quote. Every gate and quote has asof (observation timestamp) and source (evidence identifier); required fields are in pipeline.py and test_pipeline.py. Tick: kind=tick, mint, ts, quote, exit_risk (lp_unlock, insider_dump, authority_change plus asof/source). Quotes require bid, ask, liquidity_usd, max_notional_usd, currency=USD. Feed gaps halt entries. Synthetic tests are not market evidence. Output uses exclusive creation, dataset and engine hashes, gate rejection reasons, hypothetical fills, unresolved positions and realized simulated P&L.
 

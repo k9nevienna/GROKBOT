@@ -20,4 +20,4 @@ Use [SETUP.md](SETUP.md). The three Bots operate a supplied, reviewed configurat
 
 ## Separate Pump.fun research
 
-[Seven-stage Pump.fun screening experiment](bot-pumpfun/README.md): isolated offline evidence replay and read-only launch recording. Not admitted to the deployed Kraken desk; no live orders or additional expense.
+[Seven-stage Pump.fun screening experiment](bot-pumpgrok/README.md): isolated offline evidence replay and read-only launch recording. Not admitted to the deployed Kraken desk; no live orders or additional expense.
