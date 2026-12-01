@@ -1,10 +1,10 @@
 # K9-hypergrok — paper-trading profile
 
-A three-Bot adaptation of HyperGrok for deterministic Freqtrade simulation. Upstream is retained unchanged on main; this profile does not use the seven-Bot bootstrap.
+A three-Bot adaptation of HyperGrok for deterministic Freqtrade simulation. This is the default profile on main. Retired upstream materials are inactive.
 
 ## Start in Grok Bot
 Create or reuse one Bot named Trade Tester. Send:
-> Set up K9-hypergrok from my fork's k9-hypergrok branch. Follow paper/BOOTSTRAP.md, paper/ROLES.md and paper/OPERATING.md only. Create at most the three named Bots; remain strictly paper-only. Complete the independent setup and report verified results in one receipt.
+> Set up K9-hypergrok from my fork's main branch. Follow paper/BOOTSTRAP.md, paper/ROLES.md and paper/OPERATING.md only. Create at most the three named Bots; remain strictly paper-only. Complete the independent setup and report verified results in one receipt.
 
 ## Runtime
 Use a dedicated persistent directory outside the public repository. All commands below assume cwd is repo root and Freqtrade is installed and on PATH. The launcher checks config and strips FREQTRADE environment overrides; never use an existing authenticated configuration.
