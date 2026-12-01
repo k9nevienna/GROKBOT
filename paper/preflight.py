@@ -16,8 +16,9 @@ def check(ok, message):
         raise RuntimeError(message)
 
 def run(config_path, strategy_path, runtime, market=False):
+    requested=json.loads(config_path.read_text())
     cfg = Configuration({"config":[str(config_path)],"user_data_dir":str(runtime),
-                         "strategy":"hlhb","strategy_path":str(strategy_path.parent)},
+                         "strategy":requested["strategy"],"strategy_path":str(strategy_path.parent)},
                         RunMode.DRY_RUN).get_config()
     check(cfg["dry_run"] is True and cfg["exchange"]["key"]=="" and
           cfg["exchange"]["secret"]=="" and cfg["fee"]==.008,
@@ -28,18 +29,19 @@ def run(config_path, strategy_path, runtime, market=False):
     check(not any(cfg.get(k, {}).get("enabled", False) for k in
                   ("telegram", "api_server", "discord", "webhook", "external_message_consumer")),
           "Effective config enables remote controls")
-    check(strategy.timeframe=="4h" and not strategy.can_short and
+    check(strategy.timeframe==requested["timeframe"] and not strategy.can_short and
           not strategy.position_adjustment_enable, "Unexpected strategy mode")
     # Synthetic candles are an API/indicator smoke test, never a market backtest.
-    i=np.arange(400,dtype=float)
+    i=np.arange(800,dtype=float)
     close=100+0.03*i+5*np.sin(i/8)
-    frame=pd.DataFrame({"date":pd.date_range("2020-01-01",periods=len(i),freq="4h",tz="UTC"),
+    frame=pd.DataFrame({"date":pd.date_range("2020-01-01",periods=len(i),freq=requested["timeframe"],tz="UTC"),
         "open":close-.15,"high":close+.4,"low":close-.4,"close":close,"volume":100+i})
     metadata={"pair":"BTC/EUR"}
     frame=strategy.populate_indicators(frame,metadata)
     frame=strategy.populate_entry_trend(frame,metadata)
     frame=strategy.populate_exit_trend(frame,metadata)
-    check(np.isfinite(frame[["rsi","ema5","ema10","adx"]].iloc[100:].to_numpy()).all(),
+    columns=["rsi","ema5","ema10","adx"] if requested["strategy"]=="hlhb" else ["target"]
+    check(np.isfinite(frame[columns].iloc[max(100,strategy.startup_candle_count):].to_numpy()).all(),
           "Indicator smoke test produced nonfinite values")
     check({"enter_long","exit_long"} <= set(frame.columns), "Missing signal columns")
     result={"strategy":strategy.__class__.__name__,"stoploss":strategy.stoploss,

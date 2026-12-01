@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "config.json"
 STRATEGY = ROOT / "strategies" / "hlhb.py"
 ENGINE = "2026.11"
+CANDIDATES = {"hlhb": "4h", "K9Momentum": "1d", "K9SmaCross": "1d", "K9Donchian": "1d"}
+
+def candidate_config(name):
+    require(name in CANDIDATES, "Unknown strategy")
+    c = json.loads(CONFIG.read_text())
+    c.update(strategy=name, timeframe=CANDIDATES[name])
+    validate_config(c)
+    return c
 
 def require(ok, message):
     if not ok:
@@ -22,11 +30,12 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def validate_config(c):
+    require(isinstance(c.get("strategy"), str) and c["strategy"] in CANDIDATES, "Unknown strategy")
     required = {"dry_run": True, "dry_run_wallet": 15, "trading_mode": "spot",
         "margin_mode": "", "stake_currency": "EUR", "max_open_trades": 1,
-        "strategy": "hlhb", "stake_amount": "unlimited", "tradable_balance_ratio": .95,
+        "strategy": c.get("strategy"), "stake_amount": "unlimited", "tradable_balance_ratio": .95,
         "position_adjustment_enable": False, "force_entry_enable": False,
-        "fee": .008, "amount_reserve_percent": .05, "timeframe": "4h",
+        "fee": .008, "amount_reserve_percent": .05, "timeframe": CANDIDATES.get(c.get("strategy")),
         "dataformat_ohlcv": "json", "initial_state": "running"}
     require(all(type(c.get(k)) is type(v) and c[k] == v for k,v in required.items()),
             "Unsafe or unexpected paper configuration")
@@ -81,27 +90,33 @@ def review_for(runtime, hashes):
     return name
 
 def main():
-    require(len(sys.argv)==3 and sys.argv[1] in {"check","market","start"},
-            "Usage: run_paper.py check|market|start RUNTIME_DIR")
+    require(len(sys.argv) in {3,4} and sys.argv[1] in {"check","market","start"},
+            "Usage: run_paper.py check|market|start RUNTIME_DIR [STRATEGY]")
     mode=sys.argv[1]
     runtime=Path(sys.argv[2]).expanduser().resolve()
     require(not runtime.is_relative_to(ROOT.parent), "Runtime must be outside repository")
     checked_dir(runtime)
     data_dir=checked_dir(runtime / "data")
     require(not any((runtime / "strategies").glob("*.py")), "Unexpected runtime strategy files")
-    cbytes=CONFIG.read_bytes()
-    sbytes=STRATEGY.read_bytes()
+    candidate=sys.argv[3] if len(sys.argv)==4 else "hlhb"
+    c=candidate_config(candidate)
+    source=ROOT/"strategies"/(candidate+".py")
+    cbytes=CONFIG.read_bytes() if candidate=="hlhb" else (json.dumps(c,indent=2)+"\n").encode()
+    sbytes=source.read_bytes()
     validate_config(json.loads(cbytes))
-    require(not STRATEGY.with_suffix(".json").exists(), "Unexpected strategy parameter override")
+    require(not source.with_suffix(".json").exists(), "Unexpected strategy parameter override")
     require(version("freqtrade") == ENGINE, "Activate Python environment with freqtrade=="+ENGINE)
     hashes={"config_sha256":sha(cbytes),"strategy_sha256":sha(sbytes)}
     print(json.dumps({"engine_version":ENGINE,**hashes}),flush=True)
     env=clean_env()
     # Use the same interpreter for resolver, checks and execution. Isolated mode ignores PYTHONPATH.
     if mode in {"check","market"}:
-        subprocess.run([sys.executable,"-I",str(ROOT/"preflight.py"),
-                        str(CONFIG),str(STRATEGY),str(runtime),mode],
-                       cwd=runtime,env=env,check=True)
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=runtime) as d:
+            cfgpath=Path(d)/"config.json"; cfgpath.write_bytes(cbytes)
+            subprocess.run([sys.executable,"-I",str(ROOT/"preflight.py"),
+                            str(cfgpath),str(source),str(runtime),mode],
+                           cwd=runtime,env=env,check=True)
         return
     name=review_for(runtime,hashes)
     import fcntl
@@ -114,21 +129,21 @@ def main():
             raise SystemExit("Another guarded process is running")
         exp=checked_dir(checked_dir(runtime/"experiments")/name)
         stratdir=checked_dir(exp/"strategies")
-        require(not any(p.name!="hlhb.py" for p in stratdir.glob("*.py")), "Unexpected experiment strategy")
-        require(not (stratdir/"hlhb.json").exists(), "Unexpected experiment parameter override")
+        require(not any(p.name!=source.name for p in stratdir.glob("*.py")), "Unexpected experiment strategy")
+        require(not (stratdir/source.with_suffix(".json").name).exists(), "Unexpected experiment parameter override")
         snapshot(exp/"config.json",cbytes)
-        snapshot(stratdir/"hlhb.py",sbytes)
+        snapshot(stratdir/source.name,sbytes)
         snapshot(exp/"manifest.json",(json.dumps({"engine_version":ENGINE,**hashes},sort_keys=True)+"\n").encode())
         db=exp/"trades.sqlite"
         log=exp/"trade.log"
         require(not db.is_symlink() and not log.is_symlink(), "Unexpected database/log symlink")
         # Revalidate the actual snapshots and current market before every start.
         subprocess.run([sys.executable,"-I",str(ROOT/"preflight.py"),str(exp/"config.json"),
-                        str(stratdir/"hlhb.py"),str(exp),"market"],
+                        str(stratdir/source.name),str(exp),"market"],
                        cwd=exp,env=env,check=True)
         subprocess.run([sys.executable,"-I","-m","freqtrade","trade",
                         "--config",str(exp/"config.json"),"--userdir",str(exp),
-                        "--dry-run","--strategy","hlhb","--strategy-path",str(stratdir),
+                        "--dry-run","--strategy",candidate,"--strategy-path",str(stratdir),
                         "--db-url","sqlite:///"+str(db),"--logfile",str(log)],
                        cwd=exp,env=env,check=True,pass_fds=(lock.fileno(),))
 

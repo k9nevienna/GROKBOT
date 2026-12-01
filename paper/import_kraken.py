@@ -16,7 +16,7 @@ def day(s):
     return int(datetime.strptime(s,"%Y%m%d").replace(tzinfo=timezone.utc).timestamp())
 
 def convert(source, dest, pair, minutes, start, end):
-    if pair not in {"BTC/EUR","ETH/EUR"} or minutes not in {60,240} or start>=end:
+    if pair not in {"BTC/EUR","ETH/EUR"} or minutes not in {60,240,1440} or start>=end:
         raise ValueError("Unsupported pair, interval or time range")
     if start%(minutes*60) or end%(minutes*60):
         raise ValueError("Unaligned interval")
@@ -40,7 +40,7 @@ def convert(source, dest, pair, minutes, start, end):
     if missing: raise ValueError(f"{len(missing)} missing bars; first timestamp {missing[0]}")
     if len(rows)!=len(expected): raise ValueError("Unexpected candle count")
     dest.mkdir(parents=True,exist_ok=True)
-    name=pair.replace("/","_")+"-"+str(minutes//60)+"h.json"
+    name=pair.replace("/","_")+"-"+("1d" if minutes==1440 else str(minutes//60)+"h")+".json"
     target=dest/name
     data=(json.dumps([rows[t] for t in expected],allow_nan=False)+"\n").encode()
     record={"source_file":source.name,"source_sha256":sha(raw),"output_file":name,

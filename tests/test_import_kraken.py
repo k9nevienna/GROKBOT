@@ -17,6 +17,13 @@ class ImportTest(unittest.TestCase):
             self.assertEqual(json.loads((root/"out/BTC_EUR-4h.json").read_text())[1][0],14400000)
             with self.assertRaises(FileExistsError): m.convert(src,root/"out","BTC/EUR",240,0,28800)
 
+    def test_daily_filename(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); src=root/"XBTEUR_1440.csv"
+            src.write_text("0,10,12,9,11,100,5\n")
+            m.convert(src,root/"out","BTC/EUR",1440,0,86400)
+            self.assertTrue((root/"out/BTC_EUR-1d.json").is_file())
+
     def test_gap_duplicate_invalid_candle(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);src=root/"XBTEUR_240.csv"
