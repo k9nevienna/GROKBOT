@@ -60,5 +60,8 @@
   "position_adjustment_enable": false,
   "internals": {
     "process_throttle_secs": 5
-  }
+  },
+  "fee": 0.008,
+  "amount_reserve_percent": 0.05,
+  "dataformat_ohlcv": "json"
 }
