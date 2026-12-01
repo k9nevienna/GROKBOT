@@ -1,4 +1,4 @@
-# Grok Bot — engineering principles
+# GROKBOT — engineering principles
 
 Keep `AGENTS.md` and `CLAUDE.md` byte-for-byte identical; update both together.
 

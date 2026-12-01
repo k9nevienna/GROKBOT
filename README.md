@@ -1,4 +1,4 @@
-# [ Grok Bot ]
+# GROKBOT
 
 Independent trading-system development workspace. The objective is a professionally engineered, unified system built on proven open-source components and independently validated research. The current repository contains imported upstream projects and an initial Freqtrade runtime; their presence does not establish operational integration.
 
